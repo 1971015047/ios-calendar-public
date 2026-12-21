@@ -1,0 +1,22 @@
+# Local references and deliverables
+/Reference/
+/.tools/
+/Analysis/
+/Docs/
+/IPA/
+/build/
+*.zip
+*.ipa
+*.xcresult
+*.mobileprovision
+*.p12
+*.p8
+*.cer
+*.pem
+*.key
+.DS_Store
+__pycache__/
+xcuserdata/
+DerivedData/
+/MIUICalendar/Resources/DateIcons.xcassets/*.appiconset/
+/MIUICalendar/Resources/DateIcons.xcassets/*.imageset/

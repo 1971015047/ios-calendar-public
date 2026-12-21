@@ -1,0 +1,53 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calendar-ios-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate Xcode project and choose simulator
+        run: |
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          test "${sdk%%.*}" -ge 26
+          plutil -lint MIUICalendar.xcodeproj/project.pbxproj
+          device="$(xcrun simctl list devices available -j | python3 Scripts/select_simulator.py 'iPhone 17 Pro' 26)"
+          echo "DEVICE_ID=$device" >> "$GITHUB_ENV"
+      - name: Run iOS unit tests
+        run: bash Scripts/test.sh "$DEVICE_ID"
+      - name: Capture calendar views and test reminders
+        run: bash Scripts/capture_views.sh "$DEVICE_ID"
+      - name: Build and verify unsigned IPA
+        run: bash Scripts/build_ipa.sh
+      - name: Upload simulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIUICalendar-screenshots
+          path: build/screenshots/
+          if-no-files-found: ignore
+          retention-days: 1
+      - name: Upload verified IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIUICalendar-unsigned-ipa
+          path: IPA/*.ipa
+          if-no-files-found: error
+          retention-days: 1
+      - name: Require interaction tests
+        run: |
+          test "$(cat build/screenshots/interaction/status.txt)" = 0
+          python3 Scripts/check_appearance.py build/screenshots/icon-catalog.json
